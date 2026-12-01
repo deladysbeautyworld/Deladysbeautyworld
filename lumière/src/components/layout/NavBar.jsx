@@ -287,7 +287,7 @@ export default function Navbar() {
         </div>
 
       {searchOpen && (
-        <div className="absolute right-10 top-full z-50 w-[min(28rem,calc(100vw-2rem))] border border-(--color-border) bg-white p-4 shadow-lg">
+        <div className="absolute right-4 top-full z-50 mt-2 w-[min(28rem,calc(100vw-2rem))] border border-(--color-border) bg-white p-4 shadow-lg sm:right-10">
           <form onSubmit={(event) => event.preventDefault()}>
             <input
               autoFocus
