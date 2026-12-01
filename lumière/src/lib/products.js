@@ -6,9 +6,13 @@
 import { supabase } from "../utils/supabase.js";
 import { getProductReviewSummaries } from "./productReviews.js";
 
-const API_URL = (
+const configuredApiUrl = (
   import.meta.env.VITE_POS_API_URL || 'https://delady-beauty-api.vercel.app/api'
 ).replace(/\/+$/, '');
+const API_URL = configuredApiUrl.replace(
+  'https://delady-api-production.up.railway.app',
+  'https://delady-beauty-api.vercel.app'
+);
 const API_ORIGIN = new URL(API_URL, 'http://localhost').origin;
 const API_KEY = import.meta.env.VITE_POS_API_KEY;
 const CATEGORY_CACHE_KEY = 'lumiere.pos-categories.v2';
@@ -241,7 +245,9 @@ export async function getProducts(options = {}) {
 
   if (category) {
     const slug = SLUG_MAP[category] || createSlug(category);
-    endpoint = `/categories/${encodeURIComponent(slug)}/products`;
+    if (slug && slug !== 'general') {
+      endpoint = `/categories/${encodeURIComponent(slug)}/products`;
+    }
   }
 
   if (tag) params.append('q', tag);
@@ -352,7 +358,9 @@ export async function getRelatedProducts(categoryId, excludeId, limit = 4) {
 
   if (categoryId) {
     const slug = SLUG_MAP[categoryId] || createSlug(categoryId);
-    endpoint = `/categories/${encodeURIComponent(slug)}/products`;
+    if (slug && slug !== 'general') {
+      endpoint = `/categories/${encodeURIComponent(slug)}/products`;
+    }
   }
 
   params.append('page', '1');
