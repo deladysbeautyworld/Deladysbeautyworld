@@ -9,6 +9,7 @@ import { getProductReviewSummaries } from "./productReviews.js";
 const API_URL = (
   import.meta.env.VITE_POS_API_URL || 'https://delady-beauty-api.vercel.app/api'
 ).replace(/\/+$/, '');
+const API_ORIGIN = new URL(API_URL, 'http://localhost').origin;
 const API_KEY = import.meta.env.VITE_POS_API_KEY;
 const CATEGORY_CACHE_KEY = 'lumiere.pos-categories.v2';
 const CATEGORY_CACHE_TTL = 24 * 60 * 60 * 1000;
@@ -55,6 +56,32 @@ async function apiFetch(endpoint, options = {}) {
 
 const SLUG_MAP = {}; // To be populated as we find mismatches
 
+function normalizeImageUrl(imageSource) {
+  if (!imageSource) return '';
+
+  try {
+    const sourceUrl = new URL(imageSource, API_ORIGIN);
+
+    if (sourceUrl.hostname === 'delady-api-production.up.railway.app') {
+      const imagePath = sourceUrl.pathname.replace(/^\/api(?=\/images\/)/, '');
+      return `${API_ORIGIN}${imagePath}${sourceUrl.search}`;
+    }
+
+    if (/^\/(?:api\/)?images\//.test(sourceUrl.pathname)) {
+      const imagePath = sourceUrl.pathname.replace(/^\/api(?=\/images\/)/, '');
+      return `${API_ORIGIN}${imagePath}${sourceUrl.search}`;
+    }
+
+    if (sourceUrl.pathname.startsWith('/api/')) {
+      return `${API_ORIGIN}${sourceUrl.pathname}${sourceUrl.search}`;
+    }
+
+    return sourceUrl.href;
+  } catch {
+    return String(imageSource);
+  }
+}
+
 function createSlug(text) {
   return text
     .toLowerCase()
@@ -70,14 +97,7 @@ function mapProduct(prod, { includeWholesale = false } = {}) {
 
 
   const imageSource = prod.image_url || prod.imageUrl;
-  let imageUrl = '/assets/placeholder.jpg';
-  if (imageSource) {
-    try {
-      imageUrl = new URL(imageSource, API_URL).href;
-    } catch {
-      imageUrl = imageSource;
-    }
-  }
+  const imageUrl = normalizeImageUrl(imageSource);
 
   const reorderLevelValue = prod.ReOrderLevel ?? prod.reorder_level;
   const reorderLevel = reorderLevelValue === null || reorderLevelValue === undefined || reorderLevelValue === ''
