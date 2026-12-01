@@ -285,7 +285,6 @@ export default function Navbar() {
               </button>
             </div>
         </div>
-      </nav>
 
       {searchOpen && (
         <div className="absolute right-10 top-full z-50 w-[min(28rem,calc(100vw-2rem))] border border-(--color-border) bg-white p-4 shadow-lg">
@@ -333,6 +332,7 @@ export default function Navbar() {
           )}
         </div>
       )}
+      </nav>
 
       {/* Mobile Sidebar Drawer */}
       <div className={`fixed inset-0 z-60 transition-visibility duration-200 ${menuOpen ? "visible" : "invisible"}`}>

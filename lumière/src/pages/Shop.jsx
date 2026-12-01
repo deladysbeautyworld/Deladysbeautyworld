@@ -40,6 +40,7 @@ export default function Shop() {
     };
   }, [searchParams]);
   const sort = searchParams.get("sort") || "newest";
+  const activeSearch = searchParams.get("tag") || "";
 
   const [products, setProducts]                 = useState([]);
   const [total, setTotal]                       = useState(0);
@@ -47,7 +48,11 @@ export default function Shop() {
   const [loading, setLoading]                   = useState(true);
   const [error, setError]                       = useState(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [searchTerm, setSearchTerm]             = useState("");
+  const [searchTerm, setSearchTerm]             = useState(activeSearch);
+
+  useEffect(() => {
+    setSearchTerm(activeSearch);
+  }, [activeSearch]);
 
   useEffect(() => {
     let cancelled = false;
@@ -139,6 +144,14 @@ export default function Shop() {
     setSearchParams(next);
   };
 
+  const handleSearchClear = () => {
+    setSearchTerm("");
+    const next = new URLSearchParams(searchParams);
+    next.delete("tag");
+    next.delete("page");
+    setSearchParams(next);
+  };
+
   return (
     <div className="min-h-screen bg-(--color-cream)">
       <SEOMeta
@@ -152,6 +165,49 @@ export default function Shop() {
             De Lady's Beauty World
           </p>
           <h1 className="font-display text-[40px] font-normal leading-none sm:text-[60px]">Shop all</h1>
+          <form
+            onSubmit={handleSearchSubmit}
+            role="search"
+            className="mt-8 flex w-full max-w-2xl items-center gap-2 rounded-sm bg-white p-1.5 shadow-lg sm:mt-10"
+          >
+            <label htmlFor="shop-search" className="sr-only">Search products</label>
+            <svg
+              aria-hidden="true"
+              className="ml-3 h-5 w-5 shrink-0 text-(--color-muted)"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+            <input
+              id="shop-search"
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Search products by name or type..."
+              className="h-12 min-w-0 flex-1 bg-transparent px-2 text-[13px] text-(--color-ink) placeholder-(--color-faint) outline-none"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={handleSearchClear}
+                className="shrink-0 px-2 py-2 text-[11px] text-(--color-muted) transition-colors hover:text-(--color-ink)"
+              >
+                Clear
+              </button>
+            )}
+            <button
+              type="submit"
+              className="h-12 shrink-0 rounded-sm bg-(--color-pink) px-5 text-[11px] font-medium uppercase tracking-[0.08em] text-white transition-colors hover:bg-(--color-ink) sm:px-7"
+            >
+              Search
+            </button>
+          </form>
         </div>
       </div>
 
@@ -163,24 +219,6 @@ export default function Shop() {
             onChange={handleFiltersChange}
             onClear={clearFilters}
           />
-        </div>
-
-        <div className="w-full md:hidden">
-          <form onSubmit={handleSearchSubmit} className="mb-4 flex items-center gap-2">
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Search products"
-              className="h-11 flex-1 rounded-sm border border-(--color-border) bg-white px-3 text-[13px] text-(--color-ink) placeholder-(--color-faint) outline-none focus:border-(--color-pink)"
-            />
-            <button
-              type="submit"
-              className="h-11 rounded-sm bg-(--color-pink) px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-white"
-            >
-              Search
-            </button>
-          </form>
         </div>
 
         {mobileFilterOpen && (
