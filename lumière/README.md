@@ -160,7 +160,7 @@ npm run loadtest:k6
 To include the product-list API, set its URL and API key in the current PowerShell session before running k6. Do not commit API keys or put them in source files:
 
 ```powershell
-$env:POS_API_URL = "https://delady-api-production.up.railway.app/api"
+$env:POS_API_URL = "https://delady-beauty-api.vercel.app/api"
 $env:POS_API_KEY = Read-Host "POS API key"
 npm run loadtest:k6
 ```

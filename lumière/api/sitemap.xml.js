@@ -50,7 +50,12 @@ export default async function handler(req, res) {
 
     if (postsError) throw postsError;
 
-    const posResponse = await fetch('https://delady-api-production.up.railway.app/api/products');
+    const posApiUrl = (process.env.POS_API_URL || 'https://delady-beauty-api.vercel.app/api').replace(/\/+$/, '');
+    const posApiKey = process.env.POS_API_KEY || process.env.VITE_POS_API_KEY;
+    const posResponse = await fetch(`${posApiUrl}/products?page=1&pageSize=100`, {
+      headers: posApiKey ? { 'x-api-key': posApiKey } : {},
+    });
+    if (!posResponse.ok) throw new Error(`POS API sitemap request failed: ${posResponse.status}`);
     const posData = await posResponse.json();
     const products = Array.isArray(posData.products) ? posData.products : [];
     const urlEntries = staticPages.map((page) =>
@@ -69,9 +74,10 @@ export default async function handler(req, res) {
     });
 
     products.forEach((product) => {
-      if (product.id) {
+      const productId = product.ProductID || product.id;
+      if (productId) {
         urlEntries.push(createUrlEntry(
-          `${SITE_URL}/product/${encodeURIComponent(product.id)}`,
+          `${SITE_URL}/product/${encodeURIComponent(productId)}`,
           'weekly',
           0.6
         ));

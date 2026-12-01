@@ -7,7 +7,7 @@ import { supabase } from "../utils/supabase.js";
 import { getProductReviewSummaries } from "./productReviews.js";
 
 const API_URL = (
-  import.meta.env.VITE_POS_API_URL || 'https://delady-api-production.up.railway.app/api'
+  import.meta.env.VITE_POS_API_URL || 'https://delady-beauty-api.vercel.app/api'
 ).replace(/\/+$/, '');
 const API_KEY = import.meta.env.VITE_POS_API_KEY;
 const CATEGORY_CACHE_KEY = 'lumiere.pos-categories.v2';
@@ -156,52 +156,32 @@ export async function getCategories(onUpdate) {
 
   if (!categoriesPromise) {
     categoriesPromise = (async () => {
-      const firstPage = await apiFetch('/products?page=1&pageSize=100');
+      const data = await apiFetch('/categories');
       const categoryMap = new Map();
-      const addCategories = (products) => {
-        products.forEach((product) => {
-          const name = String(product.Category || product.category || '').trim();
-          const key = name.toLowerCase();
-          if (key && !categoryMap.has(key)) {
-            categoryMap.set(key, {
-              id: name,
-              name,
-              slug: name.toLowerCase()
-                .replace(/[^a-z0-9]+/g, '-')
-                .replace(/^-|-$/g, ''),
-            });
-          }
+      data.groups?.forEach((group) => {
+        categoryMap.set(group.slug, {
+          id: group.slug,
+          name: group.name,
+          slug: group.slug,
         });
-      };
-      const currentCategories = () => [...categoryMap.values()].sort((a, b) =>
-        a.name.localeCompare(b.name)
-      );
-
-      const firstProducts = Array.isArray(firstPage)
-        ? firstPage
-        : firstPage.products || [];
-      const totalPages = Number(firstPage.totalPages) || 1;
-      addCategories(firstProducts);
-      onUpdate?.(currentCategories());
-      const concurrency = 6;
-      for (let page = 2; page <= totalPages; page += concurrency) {
-        const pageCount = Math.min(concurrency, totalPages - page + 1);
-        const results = await Promise.all(
-          Array.from({ length: pageCount }, (_, index) =>
-            apiFetch(`/products?${new URLSearchParams({
-              page: String(page + index),
-              pageSize: '100',
-            })}`)
-          )
-        );
-        results.forEach((result) => {
-          const products = Array.isArray(result) ? result : result.products || [];
-          addCategories(products);
+        group.subcategories?.forEach((subcategory) => {
+          categoryMap.set(subcategory.slug, {
+            id: subcategory.slug,
+            name: subcategory.name,
+            slug: subcategory.slug,
+          });
         });
-        onUpdate?.(currentCategories());
-      }
+      });
+      data.collections?.forEach((collection) => {
+        categoryMap.set(collection.slug, {
+          id: collection.slug,
+          name: collection.name,
+          slug: collection.slug,
+        });
+      });
 
-      const categories = currentCategories();
+      const categories = [...categoryMap.values()];
+      onUpdate?.(categories);
       try {
         window.localStorage.setItem(CATEGORY_CACHE_KEY, JSON.stringify({
           expiresAt: Date.now() + CATEGORY_CACHE_TTL,
@@ -231,6 +211,7 @@ export async function getProducts(options = {}) {
     tag = null,
     minPrice = null,
     maxPrice = null,
+    sort = null,
     page = 0,
     pageSize = 9,
   } = options;
@@ -244,9 +225,6 @@ export async function getProducts(options = {}) {
   }
 
   if (tag) params.append('q', tag);
-  if (minPrice !== null) params.append('minPrice', String(minPrice));
-  if (maxPrice !== null) params.append('maxPrice', String(maxPrice));
-
   const normalizedPage = normalizeInteger(page, 0, 0);
   const apiPage = normalizedPage + 1;
   const apiPageSize = normalizeInteger(pageSize, 9, 1, 100);
@@ -258,8 +236,26 @@ export async function getProducts(options = {}) {
 
   const data = await apiFetch(finalEndpoint);
   const productsRaw = Array.isArray(data) ? data : (data.products || []);
-  const total = data.total ?? productsRaw.length;
-  const products = await attachReviewSummaries(productsRaw.map(mapProduct));
+  let products = productsRaw.map(mapProduct);
+
+  if (minPrice !== null) {
+    products = products.filter((product) => product.price >= Number(minPrice));
+  }
+  if (maxPrice !== null) {
+    products = products.filter((product) => product.price <= Number(maxPrice));
+  }
+  if (sort === 'price_asc') {
+    products.sort((a, b) => a.price - b.price);
+  } else if (sort === 'price_desc') {
+    products.sort((a, b) => b.price - a.price);
+  } else if (sort === 'popular') {
+    products.sort((a, b) => b.review_count - a.review_count);
+  } else if (sort === 'rating') {
+    products.sort((a, b) => b.rating - a.rating);
+  }
+
+  const total = data.total ?? products.length;
+  products = await attachReviewSummaries(products);
 
   return {
     products,

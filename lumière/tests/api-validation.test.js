@@ -43,8 +43,8 @@ test("sitemap includes canonical public pages and dynamically discovered content
         headers: { "Content-Type": "application/json" },
       });
     }
-    if (requestUrl === "https://delady-api-production.up.railway.app/api/products") {
-      return new Response(JSON.stringify({ products: [{ id: "product-1" }] }), {
+    if (requestUrl === "https://delady-beauty-api.vercel.app/api/products?page=1&pageSize=100") {
+      return new Response(JSON.stringify({ products: [{ ProductID: "product-1" }] }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
